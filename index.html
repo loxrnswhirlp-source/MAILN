@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAILS | Professional Access</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-image: radial-gradient(circle at top right, #1e1b4b, transparent), radial-gradient(circle at bottom left, #020617, transparent);
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            border-color: #fbbf24;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 50%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn-vip {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            color: #000;
+            font-weight: 800;
+            box-shadow: 0 4px 20px rgba(251, 191, 36, 0.4);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        }
+        .vip-blur {
+            backdrop-filter: blur(12px);
+            background: rgba(2, 6, 23, 0.7);
+        }
+        .live-notification {
+            animation: slideIn 0.5s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .urgent-badge {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        /* Modal Styles */
+        #paymentModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid rgba(251, 191, 36, 0.1);
+            border-top: 3px solid #fbbf24;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Modal de Pago -->
+    <div id="paymentModal">
+        <div id="modalContent" class="glass-card p-8 rounded-[2.5rem] max-w-md w-full mx-4 border-yellow-500/30 text-center relative">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-slate-500 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            
+            <!-- Estado Inicial: Formulario -->
+            <div id="stepForm">
+                <div class="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-envelope-open-text text-3xl text-yellow-500"></i>
+                </div>
+                <h3 class="text-2xl font-black mb-2 uppercase tracking-tighter">CONFIRMAR ACCESO</h3>
+                <p class="text-slate-400 text-sm mb-6">Ingrese su correo electrónico para vincular su licencia de <b>USA LOGS</b> tras el pago.</p>
+                
+                <div class="text-left mb-6">
+                    <label class="text-[10px] font-black text-yellow-500 uppercase tracking-widest mb-2 block">Pack Seleccionado</label>
+                    <div id="modalPackName" class="bg-white/5 p-4 rounded-xl border border-white/10 font-bold flex justify-between">
+                        <span>-</span>
+                        <span class="text-yellow-500" id="modalPrice">$-</span>
+                    </div>
+                </div>
+
+                <input type="email" id="customerEmail" placeholder="Tu correo electrónico..." class="w-full bg-white/5 border border-white/10 p-4 rounded-xl mb-6 focus:border-yellow-500 outline-none transition font-medium text-white">
+                
+                <button onclick="processPayment()" class="w-full btn-vip py-5 rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-yellow-500/20">
+                    CONTINUAR AL PAGO ($<span id="btnPrice">0</span>)
+                </button>
+            </div>
+
+            <!-- Estado Final: Verificación -->
+            <div id="stepVerification" class="hidden py-4">
+                <div class="flex justify-center mb-6">
+                    <div class="spinner"></div>
+                </div>
+                <h3 class="text-2xl font-black mb-4 uppercase tracking-tighter text-yellow-500 italic">VERIFICACIÓN AL PAGO</h3>
+                <p class="text-slate-200 font-bold text-sm mb-6 leading-relaxed">
+                    Estamos esperando la confirmación de la pasarela. <br>
+                    Sus <span class="text-yellow-500">MAILS</span> serán enviados automáticamente al correo que enlazaste:
+                </p>
+                <div id="displayLinkedEmail" class="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-2xl text-yellow-500 font-black mb-8 break-all">
+                    -
+                </div>
+                <div class="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em]">
+                    No cierres esta ventana hasta completar el proceso
+                </div>
+            </div>
+            
+            <p class="mt-4 text-[10px] text-slate-500 font-bold uppercase">Redirección segura a PayPal Me</p>
+        </div>
+    </div>
+
+    <!-- Notificación de Actividad en Vivo -->
+    <div id="liveFeed" class="fixed top-24 right-5 z-[100] space-y-3 pointer-events-none"></div>
+
+    <!-- Navegación -->
+    <nav class="border-b border-white/5 p-5 sticky top-0 bg-[#020617]/90 backdrop-blur-md z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="text-3xl font-black tracking-tighter flex items-center gap-2">
+                <i class="fas fa-bolt text-yellow-500"></i>
+                <span class="gradient-text uppercase">MAILS</span>
+            </div>
+            <div class="space-x-8 hidden md:flex text-xs font-black tracking-widest text-slate-400">
+                <a href="#tienda" class="hover:text-white transition">TIENDA</a>
+                <a href="#depurador" class="hover:text-white transition flex items-center gap-1">
+                    CHECKER <i class="fas fa-lock text-[10px] text-yellow-500"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="py-24 px-4 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-2 mb-8 text-[10px] font-black tracking-[0.2em] text-yellow-500 uppercase bg-yellow-500/10 border border-yellow-500/20 rounded-full urgent-badge">
+            <i class="fas fa-fire"></i> ACCESO DIRECTO SIN INTERMEDIARIOS
+        </div>
+        <h1 class="text-7xl md:text-9xl font-black mb-6 tracking-tighter leading-[0.85] uppercase">
+            FULL <br><span class="gradient-text">USA LOGS</span>
+        </h1>
+        <p class="text-slate-400 text-lg max-w-xl mx-auto mb-10 font-medium italic">
+            "Optimice su flujo de trabajo con nuestra base de datos exclusiva de alta fidelidad. Accesos verificados con 99% de efectividad garantizada."
+        </p>
+        <div class="flex flex-col sm:flex-row justify-center gap-4">
+            <a href="#tienda" class="btn-vip px-12 py-6 rounded-2xl font-black uppercase tracking-wider transition-transform hover:scale-105">Obtener Acceso</a>
+            <div class="flex items-center gap-4 text-left bg-white/5 p-4 rounded-2xl border border-white/10">
+                <div class="flex -space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-blue-500 border-2 border-[#020617] flex items-center justify-center text-[10px]">JD</div>
+                    <div class="w-8 h-8 rounded-full bg-purple-500 border-2 border-[#020617] flex items-center justify-center text-[10px]">AM</div>
+                    <div class="w-8 h-8 rounded-full bg-green-500 border-2 border-[#020617] flex items-center justify-center text-[10px]">KL</div>
+                </div>
+                <div class="text-[10px] font-bold text-slate-400">
+                    <span class="text-green-500">+50 analistas</span> <br>conectados ahora mismo
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección de Tienda -->
+    <section id="tienda" class="max-w-7xl mx-auto py-12 px-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Pack 45 -->
+            <div class="glass-card p-10 rounded-[2.5rem] relative group border-indigo-500/10">
+                <h3 class="text-2xl font-extrabold mb-1 uppercase tracking-tighter italic">Retail God</h3>
+                <p class="text-slate-500 text-[10px] font-bold mb-6">AMAZON / WALMART / EBAY</p>
+                <div class="flex items-baseline gap-1 mb-8">
+                    <span class="text-6xl font-black">$45</span>
+                    <span class="text-slate-500 font-bold italic">USD</span>
+                </div>
+                <div class="space-y-3 mb-10 text-xs font-bold text-slate-300">
+                    <p><i class="fas fa-fire-alt text-orange-500 mr-2"></i> Mails 2024 (Actualizados)</p>
+                    <p><i class="fas fa-check-double text-green-500 mr-2"></i> Soporte de Cookies Integrado</p>
+                    <p><i class="fas fa-bolt text-yellow-500 mr-2"></i> Historial de transacciones activo</p>
+                </div>
+                <button onclick="openPayment('Retail God', 45)" class="w-full btn-primary py-5 rounded-2xl font-black uppercase tracking-widest hover:brightness-125 transition-all">Adquirir Pack</button>
+            </div>
+
+            <!-- Pack 60 -->
+            <div class="glass-card p-10 rounded-[2.5rem] border-yellow-500 shadow-2xl shadow-yellow-500/10 relative scale-105 z-10">
+                <div class="absolute -top-4 left-1/2 -translate-x-1/2 btn-vip px-6 py-2 rounded-full text-[10px] tracking-widest uppercase font-black">MÁXIMA CALIDAD PARA GESTIONES</div>
+                <h3 class="text-2xl font-extrabold mb-1 uppercase tracking-tighter italic gradient-text">Carrier Logs VIP</h3>
+                <p class="text-slate-500 text-[10px] font-bold mb-6">T-MOBILE / AT&T / VERIZON</p>
+                <div class="flex items-baseline gap-1 mb-8">
+                    <span class="text-6xl font-black text-white">$60</span>
+                    <span class="text-yellow-500 font-black italic">PRECIO BASE</span>
+                </div>
+                <div class="space-y-3 mb-10 text-xs font-bold text-slate-200">
+                    <p><i class="fas fa-phone-square text-yellow-500 mr-2"></i> Optimizado para gestión de equipos</p>
+                    <p><i class="fas fa-id-card text-yellow-500 mr-2"></i> Información de titularidad completa</p>
+                    <p><i class="fas fa-star text-yellow-500 mr-2"></i> Acceso empresarial garantizado</p>
+                </div>
+                <button onclick="openPayment('Carrier Logs VIP', 60)" class="w-full btn-vip py-5 rounded-2xl font-black uppercase tracking-widest">Aprovechar Licencia</button>
+            </div>
+
+            <!-- Pack 50 -->
+            <div class="glass-card p-10 rounded-[2.5rem] border-indigo-500/10 relative">
+                <h3 class="text-2xl font-extrabold mb-1 uppercase tracking-tighter italic text-indigo-400">Flight Logs</h3>
+                <p class="text-slate-500 text-[10px] font-bold mb-6">AMERICAN / DELTA / JETBLUE</p>
+                <div class="flex items-baseline gap-1 mb-8">
+                    <span class="text-6xl font-black">$50</span>
+                    <span class="text-slate-500 font-bold italic">NETO</span>
+                </div>
+                <div class="space-y-3 mb-10 text-xs font-bold text-slate-300">
+                    <p><i class="fas fa-plane text-indigo-500 mr-2"></i> Registros de itinerarios recientes</p>
+                    <p><i class="fas fa-ticket-alt text-indigo-500 mr-2"></i> Datos de programas de lealtad</p>
+                    <p><i class="fas fa-lock-open text-indigo-500 mr-2"></i> Mails con dominio corporativo</p>
+                </div>
+                <button onclick="openPayment('Flight Logs', 50)" class="w-full bg-white text-black py-5 rounded-2xl font-black uppercase tracking-widest hover:bg-indigo-500 hover:text-white transition-all">Adquirir Pack</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Checker -->
+    <section id="depurador" class="max-w-6xl mx-auto py-24 px-4 relative">
+        <div class="flex flex-col lg:flex-row gap-12 items-center">
+            <div class="lg:w-1/2">
+                <h2 class="text-5xl font-black mb-6 leading-tight uppercase tracking-tighter">
+                    DEPURADOR <br><span class="gradient-text">ULTRA MASSIVE</span>
+                </h2>
+                <p class="text-slate-400 mb-8 font-medium italic">
+                    "Integre nuestra tecnología de procesamiento masivo en su operativa diaria. Rendimiento industrial para el filtrado de datos."
+                </p>
+                <div class="space-y-4">
+                    <div class="flex items-center gap-4 p-3 bg-white/5 rounded-xl"><i class="fas fa-check-circle text-green-500"></i> Procesamiento de 500 entradas/seg</div>
+                    <div class="flex items-center gap-4 p-3 bg-white/5 rounded-xl"><i class="fas fa-check-circle text-green-500"></i> Clasificación automática por proveedor</div>
+                    <div class="flex items-center gap-4 p-3 bg-white/5 rounded-xl"><i class="fas fa-check-circle text-green-500"></i> Formatos de salida profesionales (.TXT / .CSV)</div>
+                </div>
+            </div>
+
+            <div class="lg:w-1/2 w-full relative">
+                <div class="absolute inset-0 z-10 vip-blur rounded-[2.5rem] flex flex-col items-center justify-center border border-yellow-500/40 p-10 text-center">
+                    <div class="w-24 h-24 mb-6 bg-yellow-500 rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(251,191,36,0.5)]">
+                        <i class="fas fa-lock text-4xl text-black"></i>
+                    </div>
+                    <h4 class="text-3xl font-black mb-2 uppercase tracking-tighter">LICENCIA CHECKER</h4>
+                    <div class="text-4xl font-black text-yellow-500 mb-4">$100<span class="text-sm text-white/50 italic">USD</span></div>
+                    <p class="text-slate-300 text-sm mb-10 font-bold">Obtenga una membresía activa para habilitar el motor de búsqueda y filtrado profesional.</p>
+                    <button onclick="openPayment('Membresía Checker Full', 100)" class="btn-vip px-12 py-5 rounded-2xl text-sm font-black uppercase tracking-widest">ADQUIRIR ACCESO ($100)</button>
+                </div>
+                <div class="glass-card p-6 rounded-[2.5rem] opacity-20 grayscale pointer-events-none border-dashed border-2 border-white/20">
+                    <div class="h-64 bg-black/50 rounded-2xl border border-white/5 mb-4"></div>
+                    <div class="h-14 bg-white/5 rounded-xl"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-20 border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="text-3xl font-black tracking-tighter mb-4 uppercase">MAILS</div>
+            <p class="text-slate-600 text-[10px] font-black uppercase tracking-[0.5em] mb-12 italic">Soluciones corporativas de datos y accesos verificados</p>
+            <div class="text-slate-500 text-[10px] font-bold uppercase tracking-widest flex flex-col gap-4">
+                <p>&copy; 2024 MAILS NETWORK SOLUTIONS. TÉRMINOS Y CONDICIONES APLICAN SEGÚN LICENCIA.</p>
+                <div class="flex justify-center gap-6 text-xl">
+                    <i class="fab fa-bitcoin"></i>
+                    <i class="fab fa-ethereum"></i>
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let currentPrice = 0;
+        const paypalMeBase = "https://www.paypal.com/paypalme/loxrnsLoxr";
+
+        function openPayment(name, price) {
+            currentPrice = price;
+            // Reset modal states
+            document.getElementById('stepForm').classList.remove('hidden');
+            document.getElementById('stepVerification').classList.add('hidden');
+            
+            document.getElementById('modalPackName').firstElementChild.innerText = name;
+            document.getElementById('modalPrice').innerText = '$' + price;
+            document.getElementById('btnPrice').innerText = price;
+            document.getElementById('paymentModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('paymentModal').style.display = 'none';
+        }
+
+        function processPayment() {
+            const emailInput = document.getElementById('customerEmail');
+            const email = emailInput.value;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailRegex.test(email)) {
+                emailInput.style.borderColor = "#ef4444";
+                setTimeout(() => emailInput.style.borderColor = "", 2000);
+                return;
+            }
+
+            // Guardar el correo para mostrarlo en el paso de verificación
+            document.getElementById('displayLinkedEmail').innerText = email;
+
+            // Construir la URL exacta con el sufijo "usd"
+            const finalUrl = `${paypalMeBase}/${currentPrice}usd`;
+            
+            // 1. Abrir PayPal en una nueva pestaña
+            window.open(finalUrl, '_blank');
+
+            // 2. Cambiar la interfaz actual a "Verificación al pago"
+            document.getElementById('stepForm').classList.add('hidden');
+            document.getElementById('stepVerification').classList.remove('hidden');
+        }
+
+        // Sistema de notificaciones
+        const users = ['User_X24', 'Global_Net', 'Access_Provider', 'TheDon_23', 'Mails_Dealer', 'Prime_Connect', 'Network_Lead', 'Data_Master'];
+        const packs = ['Retail God', 'Carrier Logs VIP', 'Flight Logs', 'Membresía Checker'];
+
+        function showFakeNotification() {
+            const feed = document.getElementById('liveFeed');
+            const user = users[Math.floor(Math.random() * users.length)];
+            const pack = packs[Math.floor(Math.random() * packs.length)];
+            
+            const notification = document.createElement('div');
+            notification.className = 'live-notification glass-card p-4 rounded-xl border-l-4 border-yellow-500 w-64 shadow-2xl';
+            notification.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500 text-xs">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-black uppercase tracking-tighter text-yellow-500">TRANSACCIÓN COMPLETADA</div>
+                        <div class="text-[11px] font-bold text-white">${user} adquirió ${pack}</div>
+                    </div>
+                </div>
+            `;
+            
+            feed.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(20px)';
+                setTimeout(() => notification.remove(), 500);
+            }, 6000);
+        }
+
+        window.onload = function() {
+            showFakeNotification();
+            setInterval(showFakeNotification, 40000);
+        };
+    </script>
+</body>
+</html>
